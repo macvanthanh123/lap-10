@@ -1,0 +1,79 @@
+# Data contract — Lab Day 10 (tiếp nối artifact CS + IT Helpdesk)
+# Sinh viên bổ sung owner, SLA freshness, và nguồn canonical.
+
+version: "1.0"
+dataset: "kb_chunk_export"
+owner_team: "Data Pipeline Team (Day 10 Lab)"
+
+schema_cleaned:
+  chunk_id:
+    type: string
+    required: true
+    description: "ID ổn định sau clean (hash: doc_id|chunk_text|seq)"
+  doc_id:
+    type: string
+    required: true
+    description: "Khóa logic tài liệu nguồn (vd policy_refund_v4)"
+  chunk_text:
+    type: string
+    required: true
+    constraints:
+      min_length: 8
+  effective_date:
+    type: date
+    required: true
+    format: "YYYY-MM-DD"
+  exported_at:
+    type: datetime
+    required: true
+    format: "ISO 8601"
+
+quality_rules:
+  - id: "no_duplicate_chunk_text"
+    severity: "warn"
+  - id: "no_stale_refund_window"
+    description: "Không được để chunk policy refund chứa cửa sổ 14 ngày (v4 = 7 ngày)"
+    severity: "halt"
+  - id: "no_stale_hr_version"
+    description: "HR policy trước 2026-01-01 bị quarantine"
+    severity: "halt"
+  - id: "no_unclear_markers"
+    description: "Content không được chứa prefix 'Nội dung không rõ ràng:'"
+    severity: "warn"
+  - id: "no_error_markers"
+    description: "Content không được chứa '!!!' error markers"
+    severity: "warn"
+
+freshness:
+  measured_at: "publish"  # Measure at latest_exported_at in manifest
+  sla_hours: 24
+  alert_channel: "data-quality-team"
+
+canonical_sources:
+  - path: "data/docs/policy_refund_v4.txt"
+    doc_id: "policy_refund_v4"
+    version: "2026-02-01"
+  - path: "data/docs/sla_p1_2026.txt"
+    doc_id: "sla_p1_2026"
+    version: "2026-01-15"
+  - path: "data/docs/it_helpdesk_faq.txt"
+    doc_id: "it_helpdesk_faq"
+    version: "2026-01-20"
+  - path: "data/docs/hr_leave_policy.txt"
+    doc_id: "hr_leave_policy"
+    version: "2026-01-01"
+  - path: "data/docs/access_control_sop.txt"
+    doc_id: "access_control_sop"
+    version: "2026-01-01"
+
+allowed_doc_ids:
+  - policy_refund_v4
+  - sla_p1_2026
+  - it_helpdesk_faq
+  - hr_leave_policy
+  - access_control_sop
+
+policy_versioning:
+  hr_leave_min_effective_date: "2026-01-01"
+  refund_window_days: 7
+  refund_window_unit: "business_days"
